@@ -443,6 +443,153 @@ main {
     font-size: 0.78rem;
 }
 
+/* ---------- Front page: the "coming soon" tile and the archive folder ---------- */
+
+.coming-soon {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 220px;
+    padding: 32px;
+    border: 2px dashed rgba(255, 255, 255, 0.16);
+    border-radius: 20px;
+}
+
+.grid:has(.card) .coming-soon {
+    display: none;
+}
+
+.coming-soon h2,
+.folder h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 750;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+.coming-soon h2 {
+    max-width: 16ch;
+    font-size: clamp(1.65rem, 3.4vw, 2.4rem);
+}
+
+.coming-soon p {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 1.05rem;
+}
+
+/* The three-column layout: the tile fills the two columns beside the folder. */
+@media (min-width: 1132px) {
+    .coming-soon {
+        grid-column: span 2;
+    }
+}
+
+/* A manila folder: the back panel and its tab, three covers sticking out, and the front panel over them. */
+.folder {
+    --folder-back: #c98a14;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    justify-content: flex-end;
+    min-height: 306px;
+    padding-top: 26px;
+    isolation: isolate;
+}
+
+.folder::before,
+.folder::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    background: var(--folder-back);
+}
+
+.folder::before {
+    inset: 26px 0 0;
+    border-radius: 0 20px 20px 20px;
+}
+
+.folder::after {
+    top: 0;
+    left: 0;
+    width: 42%;
+    height: 46px;
+    border-radius: 14px 14px 0 0;
+}
+
+.folder-papers img {
+    position: absolute;
+    width: 62%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 3px solid #fffaf0;
+    border-radius: 8px;
+    box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.6);
+    transition: transform 0.3s ease;
+}
+
+.folder-papers img:nth-child(1) {
+    top: 62px;
+    left: 5%;
+    transform: rotate(-5deg);
+}
+
+.folder-papers img:nth-child(2) {
+    top: 56px;
+    right: 5%;
+    transform: rotate(5deg);
+}
+
+.folder-papers img:nth-child(3) {
+    top: 78px;
+    left: 19%;
+    transform: rotate(-1deg);
+}
+
+/* Not positioned, so the link's click area is the whole folder; z-index works because it is a flex item. */
+.folder-front {
+    z-index: 1;
+    padding: 24px 24px 26px;
+    border-radius: 16px 16px 20px 20px;
+    background: linear-gradient(180deg, #ffd75c, #ffbf2e);
+    box-shadow: 0 -10px 24px -10px rgba(0, 0, 0, 0.5);
+    color: #2a1d00;
+}
+
+.folder h2 {
+    font-size: 1.9rem;
+}
+
+.folder p {
+    margin: 6px 0 0;
+    font-weight: 500;
+}
+
+.folder:hover .folder-papers img:nth-child(1),
+.folder:focus-within .folder-papers img:nth-child(1) {
+    transform: rotate(-8deg) translateY(-12px);
+}
+
+.folder:hover .folder-papers img:nth-child(2),
+.folder:focus-within .folder-papers img:nth-child(2) {
+    transform: rotate(8deg) translateY(-12px);
+}
+
+.folder:hover .folder-papers img:nth-child(3),
+.folder:focus-within .folder-papers img:nth-child(3) {
+    transform: rotate(-1deg) translateY(-16px);
+}
+
+.folder:has(.stretch:focus-visible) {
+    outline: 3px solid #ffd140;
+    outline-offset: 4px;
+    border-radius: 20px;
+}
+
 /* ---------- Footer ---------- */
 
 .footer {
@@ -488,7 +635,8 @@ main {
     .cover img,
     .play,
     .surprise,
-    .fan img {
+    .fan img,
+    .folder-papers img {
         transition: none;
     }
 

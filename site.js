@@ -1,15 +1,15 @@
-// Small extras on top of the static page. The page works without any of this.
+// Small extras on top of the static pages. The front page and the archive both load this, and work without it.
 //
 // - "Updated ..." on each card, from the last push to that game's GitHub repo.
-// - A card for any public repo with GitHub Pages turned on that isn't on the page yet, so a newly published game
-//   shows up here by itself (with a placeholder cover until it gets a proper card in index.html).
-// - The "Surprise me" button.
+// - Front page: a card for any public repo with GitHub Pages turned on that is on neither page yet, so a newly
+//   published game shows up by itself (with a placeholder cover until it gets a proper card in index.html).
+// - The number of archived games, counted from the cards in archive/index.html.
+// - The "Surprise me" button, which picks from both pages.
 
 const GITHUB_USER = "DemiDummy";
 const SITE_REPO = "demidummy.github.io";
 const CACHE_KEY = "demidummy-repos";
 const CACHE_MINUTES = 10;
-const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
 const NEW_GAME_ACCENTS = [
     ["#ffb454", "#3a1f00"],
     ["#c39bff", "#21004a"],
@@ -49,10 +49,25 @@ async function loadRepos() {
     return repos;
 }
 
-function knownRepoNames() {
+/** The grid of archived cards: this page's own on the archive, fetched from archive/index.html on the front page. */
+async function loadArchive() {
+    const own = document.getElementById("archive");
+    if (own) return own;
+
+    const response = await fetch("archive/");
+    if (!response.ok) throw new Error(`The archive answered ${response.status}`);
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    const grid = page.getElementById("archive");
+    if (!grid) throw new Error("The archive page has no game list");
+    return grid;
+}
+
+function knownRepoNames(archive) {
     const names = new Set();
-    for (const element of document.querySelectorAll("[data-repo]")) {
-        names.add(element.dataset.repo.toLowerCase());
+    for (const root of [document, archive]) {
+        for (const element of root.querySelectorAll("[data-repo]")) {
+            names.add(element.dataset.repo.toLowerCase());
+        }
     }
     return names;
 }
@@ -143,9 +158,10 @@ function buildNewGameCard(repo, index) {
     return card;
 }
 
-function addNewGames(repos) {
-    const known = knownRepoNames();
+function addNewGames(repos, archive) {
     const grid = document.getElementById("games");
+    if (!grid) return;
+    const known = knownRepoNames(archive);
     let added = 0;
     for (const repo of repos) {
         const name = repo.name.toLowerCase();
@@ -154,32 +170,47 @@ function addNewGames(repos) {
         grid.prepend(buildNewGameCard(repo, added));
         added++;
     }
-    return added;
 }
 
-function updateGameCount() {
-    const count = document.querySelectorAll("#games .card").length;
-    const label = document.getElementById("game-count");
-    if (label) label.textContent = NUMBER_WORDS[count] ?? String(count);
+function showArchiveCount(archive) {
+    const count = archive.querySelectorAll(".card").length;
+    for (const label of document.querySelectorAll(".archive-count")) label.textContent = String(count);
 }
 
-function setUpSurpriseButton() {
+function setUpSurpriseButton(archivePromise) {
     const button = document.getElementById("surprise");
     if (!button) return;
-    button.addEventListener("click", () => {
-        const links = document.querySelectorAll("#games .stretch");
-        if (links.length === 0) return;
-        const pick = links[Math.floor(Math.random() * links.length)];
-        window.location.href = pick.href;
+    button.addEventListener("click", async () => {
+        const urls = new Set();
+        for (const link of document.querySelectorAll(".card .stretch")) urls.add(link.href);
+        try {
+            const archive = await archivePromise;
+            for (const link of archive.querySelectorAll(".card .stretch")) urls.add(link.href);
+        } catch {
+            // No archive list: pick from this page, or open the archive if there is nothing here to pick.
+        }
+        const choices = [...urls];
+        window.location.href = choices[Math.floor(Math.random() * choices.length)] ?? "archive/";
     });
 }
 
 async function enhance() {
-    setUpSurpriseButton();
+    const archivePromise = loadArchive();
+    setUpSurpriseButton(archivePromise);
+
+    let archive = null;
+    try {
+        archive = await archivePromise;
+        showArchiveCount(archive);
+    } catch (error) {
+        console.info("Couldn't read the archive:", error);
+    }
+
     try {
         const repos = await loadRepos();
         showUpdatedDates(repos);
-        if (addNewGames(repos) > 0) updateGameCount();
+        // Without the archive's list, every archived game would look new.
+        if (archive) addNewGames(repos, archive);
     } catch (error) {
         // Offline or rate-limited: the cards just go without dates.
         console.info("Couldn't reach GitHub for game dates:", error);

@@ -2,7 +2,7 @@
 #
 #   python tools/make-og.py
 #
-# Uses the first six images in index.html order. Needs Windows' Segoe UI fonts.
+# Uses the first six game covers: the front page's cards, then the archive's. Needs Windows' Segoe UI fonts.
 
 import re
 from pathlib import Path
@@ -19,8 +19,10 @@ FONTS = Path("C:/Windows/Fonts")
 
 
 def card_images() -> list[Path]:
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
-    names = re.findall(r'<img src="(img/[^"]+)"', html)
+    names = []
+    for page in ("index.html", "archive/index.html"):
+        html = (ROOT / page).read_text(encoding="utf-8")
+        names += re.findall(r'<div class="cover"><img src="(?:\.\./)?(img/[^"]+)"', html)
     return [ROOT / name for name in names[: COLUMNS * ROWS]]
 
 
