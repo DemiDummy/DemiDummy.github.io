@@ -15,7 +15,18 @@ Plain HTML, CSS and a little JavaScript. No build step: GitHub Pages serves this
   It also counts the archived games and runs the Surprise me button (which picks from both pages).
 - `img/`: one 16:9 WebP cover per game, at most 960x540.
 - `og-image.jpg`: the 1200x630 picture link previews show (Discord, iMessage).
-- `tools/`: screenshot and image helpers (not used by the page).
+- `tools/`: screenshot, image and publishing helpers (not used by the page).
+
+## Publishing a game
+
+A game has a public repo `<game>` that holds only the built game and serves the page, and private ones for the source: `<game>-source`
+(browser version) and, if there is one, `<game>-unreal-source`.
+
+- Build the game, put a `SITE_README.md` in its folder (first `> ` line: the short description), then
+  `MESSAGE="what changed" bash tools/release-game.sh C:/dev/<game folder> <game> [built folder]`. Makes the repo and turns Pages on the first time.
+- `MESSAGE="what changed" bash tools/push-source.sh C:/dev/<folder> <game>-source` commits what the folder's `.gitignore` lets through and
+  pushes it. It refuses a repo that isn't private.
+- Older games have their own `tools/release-pages.sh`.
 
 ## Adding a game
 
